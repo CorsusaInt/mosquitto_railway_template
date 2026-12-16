@@ -1,4 +1,5 @@
-FROM eclipse-mosquitto:latest
+# FROM eclipse-mosquitto:latest
+FROM eclipse-mosquitto:2
 
 # Copy custom configuration file
 COPY mosquitto.conf /mosquitto/config/mosquitto.conf

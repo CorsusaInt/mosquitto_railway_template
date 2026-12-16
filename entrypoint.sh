@@ -1,21 +1,27 @@
 #!/bin/sh
 
 # Shutdown on error
-set -e
+set -eu
 
-# Check if MOSQUITTO_USERNAME and MOSQUITTO_PASSWORD environment variables are defined
-if [ -z "$MOSQUITTO_USERNAME" ] || [ -z "$MOSQUITTO_PASSWORD" ]; then
-  echo "ERROR: Environment variables MOSQUITTO_USERNAME and MOSQUITTO_PASSWORD must be defined."
+if [ -z "${MOSQUITTO_USERNAME:-}" ] || [ -z "${MOSQUITTO_PASSWORD:-}" ]; then
+  echo "ERROR: MOSQUITTO_USERNAME y MOSQUITTO_PASSWORD son obligatorias."
+  exit 1
+fi
+if [ -z "${MQTT_SERVER_CRT_B64:-}" ] || [ -z "${MQTT_SERVER_KEY_B64:-}" ];
+then
+  echo "ERROR: MQTT_SERVER_CRT_B64 y MQTT_SERVER_KEY_B64 son obligatorias."
   exit 1
 fi
 
-# Create password file
-mosquitto_passwd -b -c /mosquitto/config/password_file "$MOSQUITTO_USERNAME" "$MOSQUITTO_PASSWORD"
+umask 077
+mkdir -p /mosquitto/certs
+printf '%s' "$MQTT_SERVER_CRT_B64" | base64 -d > /mosquitto/certs/server.crt
+printf '%s' "$MQTT_SERVER_KEY_B64" | base64 -d > /mosquitto/certs/server.key
 
-# Define "mosquitto" as owner of the password file
-chown mosquitto:mosquitto /mosquitto/config/password_file
+mosquitto_passwd -b -c /mosquitto/config/password_file "$MOSQUITTO_USERNAME"
+"$MOSQUITTO_PASSWORD"
 
-# Passes execution to the container's original command (starts Mosquitto)
-# "$@" represents all arguments passed to the script, which in our case
-# will be the command to start the broker defined in the Dockerfile.
+chown -R mosquitto:mosquitto /mosquitto/certs /mosquitto/config/password_file
+/mosquitto/data
+
 exec "$@"
