@@ -1,25 +1,23 @@
 #!/bin/sh
-
-# Shutdown on error
 set -eu
 
-if [ -z "${MOSQUITTO_USERNAME:-}" ] || [ -z "${MOSQUITTO_PASSWORD:-}" ]; then
-  echo "ERROR: MOSQUITTO_USERNAME y MOSQUITTO_PASSWORD son obligatorias."
-  exit 1
-fi
-if [ -z "${MQTT_SERVER_CRT_B64:-}" ] || [ -z "${MQTT_SERVER_KEY_B64:-}" ];
-then
-  echo "ERROR: MQTT_SERVER_CRT_B64 y MQTT_SERVER_KEY_B64 son obligatorias."
-  exit 1
-fi
+: "${MOSQUITTO_USERNAME:?Falta MOSQUITTO_USERNAME}"
+: "${MOSQUITTO_PASSWORD:?Falta MOSQUITTO_PASSWORD}"
+: "${MQTT_SERVER_CRT_B64:?Falta MQTT_SERVER_CRT_B64}"
+: "${MQTT_SERVER_KEY_B64:?Falta MQTT_SERVER_KEY_B64}"
+
+CERTS=/mosquitto/certs
+PWFILE=/mosquitto/config/password_file
 
 umask 077
-mkdir -p /mosquitto/certs
-printf '%s' "$MQTT_SERVER_CRT_B64" | base64 -d > /mosquitto/certs/server.crt
-printf '%s' "$MQTT_SERVER_KEY_B64" | base64 -d > /mosquitto/certs/server.key
+mkdir -p "$CERTS" /mosquitto/data
+printf '%s' "$MQTT_SERVER_CRT_B64" | base64 -d > "$CERTS/server.crt"
+printf '%s' "$MQTT_SERVER_KEY_B64" | base64 -d > "$CERTS/server.key"
 
-mosquitto_passwd -b -c /mosquitto/config/password_file "$MOSQUITTO_USERNAME" "$MOSQUITTO_PASSWORD"
+rm -f "$PWFILE"
+mosquitto_passwd -b -c "$PWFILE" \
+  "$MOSQUITTO_USERNAME" "$MOSQUITTO_PASSWORD"
 
-chown -R mosquitto:mosquitto /mosquitto/certs /mosquitto/config/password_file/mosquitto/data
+chown -R mosquitto:mosquitto "$CERTS" "$PWFILE" /mosquitto/data
 
 exec "$@"
