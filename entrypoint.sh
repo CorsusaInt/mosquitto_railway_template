@@ -18,10 +18,8 @@ mkdir -p /mosquitto/certs
 printf '%s' "$MQTT_SERVER_CRT_B64" | base64 -d > /mosquitto/certs/server.crt
 printf '%s' "$MQTT_SERVER_KEY_B64" | base64 -d > /mosquitto/certs/server.key
 
-mosquitto_passwd -b -c /mosquitto/config/password_file "$MOSQUITTO_USERNAME"
-"$MOSQUITTO_PASSWORD"
+mosquitto_passwd -b -c /mosquitto/config/password_file "$MOSQUITTO_USERNAME" "$MOSQUITTO_PASSWORD"
 
-chown -R mosquitto:mosquitto /mosquitto/certs /mosquitto/config/password_file
-/mosquitto/data
+chown -R mosquitto:mosquitto /mosquitto/certs /mosquitto/config/password_file/mosquitto/data
 
 exec "$@"
